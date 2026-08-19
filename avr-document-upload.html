@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AVR Uniforms — Document Upload</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+/* ===========================================================
+   AVR UNIFORMS — DESIGN TOKENS
+   Palette: ledger navy + brass badge accent + paper ivory
+   Type: Fraunces (display) / Inter (UI) / IBM Plex Mono (paths, IDs)
+   Signature: breadcrumb rendered as a stitched trail
+   =========================================================== */
+:root{
+  --navy:#1B2A4A;
+  --navy-2:#243559;
+  --brass:#B98B2E;
+  --brass-light:#E4C77D;
+  --paper:#F2F0EA;
+  --paper-2:#FFFFFF;
+  --ink:#1F2430;
+  --ink-soft:#5B6273;
+  --line:#DBD8CE;
+  --good:#2F7A4B;
+  --good-bg:#E9F3EC;
+  --bad:#B3452F;
+  --bad-bg:#FBEAE5;
+  --radius:10px;
+  --shadow:0 1px 2px rgba(27,42,74,.06), 0 6px 20px rgba(27,42,74,.06);
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:'Inter',system-ui,sans-serif;
+  min-height:100vh;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:920px;margin:0 auto;padding:28px 20px 80px;}
+
+/* Header */
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding-bottom:22px;margin-bottom:26px;border-bottom:1px solid var(--line);
+}
+.brand{display:flex;align-items:center;gap:12px;}
+.brand-mark{
+  width:38px;height:38px;border-radius:8px;background:var(--navy);
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Fraunces',serif;color:var(--brass-light);font-weight:700;font-size:16px;
+}
+.brand-text h1{font-family:'Fraunces',serif;font-size:20px;font-weight:600;margin:0;letter-spacing:.2px;}
+.brand-text p{margin:0;font-size:12px;color:var(--ink-soft);}
+#authArea{font-size:13px;}
+.btn{
+  font-family:'Inter',sans-serif;font-weight:600;font-size:13.5px;
+  border:none;border-radius:8px;padding:10px 16px;cursor:pointer;
+  transition:transform .12s ease, box-shadow .12s ease;
+}
+.btn:active{transform:scale(.98);}
+.btn-primary{background:var(--navy);color:#fff;}
+.btn-primary:hover{background:var(--navy-2);}
+.btn-ghost{background:transparent;color:var(--navy);border:1px solid var(--line);}
+.btn-ghost:hover{border-color:var(--navy);}
+.btn-brass{background:var(--brass);color:#fff;}
+.btn-brass:hover{background:#a67c26;}
+.btn:disabled{opacity:.5;cursor:not-allowed;}
+.userchip{display:flex;align-items:center;gap:8px;}
+.userchip img{width:26px;height:26px;border-radius:50%;}
+.userchip span{color:var(--ink-soft);}
+
+/* Gate screen */
+#gate{
+  background:var(--paper-2);border:1px solid var(--line);border-radius:14px;
+  padding:48px 32px;text-align:center;box-shadow:var(--shadow);
+}
+#gate h2{font-family:'Fraunces',serif;font-size:24px;margin:0 0 8px;}
+#gate p{color:var(--ink-soft);font-size:14px;max-width:420px;margin:0 auto 22px;}
+
+/* Dashboard cards */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px;}
+.stat{
+  background:var(--paper-2);border:1px solid var(--line);border-radius:var(--radius);
+  padding:16px;box-shadow:var(--shadow);
+}
+.stat .num{font-family:'Fraunces',serif;font-size:26px;font-weight:600;color:var(--navy);}
+.stat .lbl{font-size:11.5px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.5px;margin-top:2px;}
+@media (max-width:640px){.stats{grid-template-columns:repeat(2,1fr);}}
+
+.section-title{
+  font-family:'Fraunces',serif;font-size:15px;font-weight:600;color:var(--navy);
+  margin:0 0 12px;display:flex;align-items:center;gap:8px;
+}
+.section-title::before{content:'';width:5px;height:16px;background:var(--brass);border-radius:2px;display:inline-block;}
+
+.cta-row{margin-bottom:30px;}
+.upload-cta{
+  width:100%;background:var(--navy);color:#fff;border:none;border-radius:12px;
+  padding:20px 22px;text-align:left;cursor:pointer;font-family:'Inter';
+  display:flex;align-items:center;justify-content:space-between;
+  box-shadow:var(--shadow);transition:background .15s;
+}
+.upload-cta:hover{background:var(--navy-2);}
+.upload-cta .l{font-family:'Fraunces',serif;font-size:17px;font-weight:600;}
+.upload-cta .r{font-size:13px;color:var(--brass-light);}
+
+.recent-list{background:var(--paper-2);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);}
+.recent-item{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line);font-size:13.5px;}
+.recent-item:last-child{border-bottom:none;}
+.recent-item .rname{font-weight:500;}
+.recent-item .rpath{font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--ink-soft);margin-top:2px;}
+.recent-empty{padding:26px;text-align:center;color:var(--ink-soft);font-size:13px;}
+.recent-item a{color:var(--brass);text-decoration:none;font-size:12.5px;font-weight:600;white-space:nowrap;margin-left:12px;}
+
+/* Modal / upload flow */
+.overlay{
+  position:fixed;inset:0;background:rgba(27,32,48,.55);
+  display:none;align-items:flex-start;justify-content:center;
+  padding:40px 16px;overflow-y:auto;z-index:50;
+}
+.overlay.open{display:flex;}
+.modal{
+  background:var(--paper-2);width:100%;max-width:680px;border-radius:16px;
+  box-shadow:0 20px 60px rgba(0,0,0,.3);animation:rise .18s ease-out;
+}
+@keyframes rise{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+.modal-head{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:1px solid var(--line);}
+.modal-head h3{font-family:'Fraunces',serif;font-size:17px;margin:0;}
+.modal-close{background:none;border:none;font-size:20px;cursor:pointer;color:var(--ink-soft);line-height:1;}
+.modal-body{padding:20px 22px 24px;}
+
+/* stitched breadcrumb — signature element */
+.trail{display:flex;flex-wrap:wrap;align-items:center;gap:0;margin-bottom:18px;font-family:'IBM Plex Mono',monospace;font-size:12px;}
+.trail-item{
+  color:var(--ink-soft);cursor:pointer;padding:4px 2px;border-radius:4px;
+}
+.trail-item:hover{color:var(--navy);}
+.trail-item.current{color:var(--navy);font-weight:600;cursor:default;}
+.stitch{color:var(--brass);letter-spacing:2px;padding:0 4px;font-size:11px;user-select:none;}
+
+.searchbox{
+  width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;
+  font-family:'Inter';font-size:14px;margin-bottom:12px;background:var(--paper);
+}
+.searchbox:focus{outline:2px solid var(--brass-light);border-color:var(--brass);}
+
+.folder-list{max-height:320px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;}
+.folder-row{
+  display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer;
+  border-bottom:1px solid var(--line);font-size:14px;transition:background .1s;
+}
+.folder-row:last-child{border-bottom:none;}
+.folder-row:hover{background:var(--paper);}
+.folder-icon{width:18px;height:18px;flex-shrink:0;color:var(--brass);}
+.folder-row .chev{margin-left:auto;color:var(--ink-soft);font-size:13px;}
+.empty-msg{padding:22px;text-align:center;color:var(--ink-soft);font-size:13.5px;}
+.loading-msg{padding:22px;text-align:center;color:var(--ink-soft);font-size:13.5px;}
+
+.leaf-actions{margin-top:14px;display:flex;gap:10px;}
+
+/* dropzone */
+.dropzone{
+  border:2px dashed var(--line);border-radius:12px;padding:32px 16px;text-align:center;
+  cursor:pointer;transition:border-color .15s, background .15s;background:var(--paper);
+}
+.dropzone.drag{border-color:var(--brass);background:var(--good-bg);}
+.dropzone p{margin:4px 0;font-size:13.5px;color:var(--ink-soft);}
+.dropzone .dz-title{font-family:'Fraunces',serif;font-size:15px;color:var(--navy);font-weight:600;}
+input[type=file]{display:none;}
+
+.filelist{margin-top:14px;display:flex;flex-direction:column;gap:8px;}
+.fileitem{
+  display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:8px;
+  padding:9px 12px;font-size:13px;background:var(--paper-2);
+}
+.fileitem .fname{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.fileitem .fsize{color:var(--ink-soft);font-size:11.5px;}
+.fileitem .frm{background:none;border:none;color:var(--bad);cursor:pointer;font-size:16px;line-height:1;}
+.fileitem .fprog{width:60px;height:5px;background:var(--line);border-radius:3px;overflow:hidden;}
+.fileitem .fprog i{display:block;height:100%;background:var(--good);width:0%;transition:width .2s;}
+.fileitem .fstatus{font-size:11px;font-weight:600;}
+.fileitem .fstatus.ok{color:var(--good);}
+.fileitem .fstatus.err{color:var(--bad);}
+
+.confirm-box{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:16px;margin:16px 0;}
+.confirm-box .cb-label{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--ink-soft);margin-bottom:6px;}
+.confirm-box .cb-path{font-family:'IBM Plex Mono',monospace;font-size:12.5px;line-height:1.7;word-break:break-word;}
+.confirm-box .cb-path b{color:var(--navy);}
+
+.actions-row{display:flex;justify-content:flex-end;gap:10px;margin-top:18px;}
+.banner{border-radius:8px;padding:10px 14px;font-size:13px;margin-bottom:14px;}
+.banner.good{background:var(--good-bg);color:var(--good);}
+.banner.bad{background:var(--bad-bg);color:var(--bad);}
+.hidden{display:none !important;}
+.small{font-size:12px;color:var(--ink-soft);}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-mark">A</div>
+      <div class="brand-text">
+        <h1>AVR Uniforms</h1>
+        <p>Document Upload</p>
+      </div>
+    </div>
+    <div id="authArea"></div>
+  </div>
+
+  <!-- SIGN-IN GATE -->
+  <div id="gate">
+    <h2>Sign in to continue</h2>
+    <p>Sign in with your AVR Google account to browse the existing Schools &amp; Vendors folders and upload documents directly into them. Nothing is ever created or renamed — you can only upload into folders that already exist.</p>
+    <button class="btn btn-primary" id="signInBtn">Sign in with Google</button>
+    <p class="small" style="margin-top:16px;" id="setupHint"></p>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="app" class="hidden">
+    <div class="stats">
+      <div class="stat"><div class="num" id="statTotal">0</div><div class="lbl">Uploads this session</div></div>
+      <div class="stat"><div class="num" id="statToday">0</div><div class="lbl">Today</div></div>
+      <div class="stat"><div class="num" id="statSchools">—</div><div class="lbl">Schools</div></div>
+      <div class="stat"><div class="num" id="statVendors">—</div><div class="lbl">Vendor Categories</div></div>
+    </div>
+
+    <div class="cta-row">
+      <button class="upload-cta" id="openUploadBtn">
+        <span class="l">+ Upload Document</span>
+        <span class="r">Browse existing folders →</span>
+      </button>
+    </div>
+
+    <div class="section-title">Recent Uploads (this session)</div>
+    <div class="recent-list" id="recentList">
+      <div class="recent-empty">No uploads yet this session.</div>
+    </div>
+  </div>
+</div>
+
+<!-- UPLOAD MODAL -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="modalTitle">Select Destination</h3>
+      <button class="modal-close" id="closeModal">&times;</button>
+    </div>
+    <div class="modal-body">
+
+      <div id="banner"></div>
+
+      <!-- Step: browse -->
+      <div id="browseStep">
+        <div class="trail" id="trail"></div>
+        <input type="text" class="searchbox" id="folderSearch" placeholder="Search folders…">
+        <div class="folder-list" id="folderList"></div>
+        <div class="leaf-actions hidden" id="leafActions">
+          <button class="btn btn-brass" id="uploadHereBtn">Upload into this folder</button>
+        </div>
+      </div>
+
+      <!-- Step: file select -->
+      <div id="fileStep" class="hidden">
+        <div class="trail" id="trailConfirm"></div>
+        <div class="dropzone" id="dropzone">
+          <div class="dz-title">Drag &amp; drop files here</div>
+          <p>or click to browse from your computer</p>
+        </div>
+        <input type="file" id="fileInput" multiple>
+        <div class="filelist" id="fileList"></div>
+        <div class="actions-row">
+          <button class="btn btn-ghost" id="backToBrowse">← Change folder</button>
+          <button class="btn btn-primary" id="reviewBtn" disabled>Review &amp; Upload →</button>
+        </div>
+      </div>
+
+      <!-- Step: confirm -->
+      <div id="confirmStep" class="hidden">
+        <p class="small" style="margin-bottom:6px;">UPLOAD DESTINATION</p>
+        <div class="confirm-box">
+          <div class="cb-label">Path</div>
+          <div class="cb-path" id="confirmPath"></div>
+        </div>
+        <div class="confirm-box">
+          <div class="cb-label">Files (<span id="confirmCount"></span>)</div>
+          <div class="cb-path" id="confirmFiles"></div>
+        </div>
+        <div class="actions-row">
+          <button class="btn btn-ghost" id="cancelConfirm">Cancel</button>
+          <button class="btn btn-primary" id="confirmUploadBtn">Confirm &amp; Upload</button>
+        </div>
+      </div>
+
+      <!-- Step: uploading / done -->
+      <div id="uploadStep" class="hidden">
+        <div class="filelist" id="uploadProgressList"></div>
+        <div class="actions-row">
+          <button class="btn btn-primary hidden" id="doneBtn">Done</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================================================================
+   CONFIG — fill these in before deploying
+   ========================================================================= */
+const CLIENT_ID = "YOUR_GOOGLE_OAUTH_CLIENT_ID.apps.googleusercontent.com";
+const ROOT_FOLDER_ID = "1sB8E8ANBhVcMOLA8IkZg4R9HwaVL_Ohc"; // "AVR Uniforms" root folder — confirmed via live Drive inspection
+const ROOT_FOLDER_NAME = "AVR Uniforms";
+const SCOPES = "https://www.googleapis.com/auth/drive";
+
+/* =========================================================================
+   STATE
+   ========================================================================= */
+let accessToken = null;
+let tokenClient = null;
+let currentUser = null;
+
+// browse state: stack of {id, name}
+let pathStack = [{ id: ROOT_FOLDER_ID, name: ROOT_FOLDER_NAME }];
+let currentChildren = []; // folders in current level
+let pendingFiles = [];
+let sessionUploads = []; // {name, path, webViewLink, time}
+let statTotal = 0, statToday = 0;
+
+/* =========================================================================
+   AUTH
+   ========================================================================= */
+window.onload = () => {
+  if (!window.google || CLIENT_ID.includes("YOUR_GOOGLE_OAUTH_CLIENT_ID")) {
+    document.getElementById("setupHint").innerHTML =
+      "⚠ CLIENT_ID not configured yet. Open this file and set <code>CLIENT_ID</code> to your Google OAuth 2.0 Web Client ID (Google Cloud Console → APIs &amp; Services → Credentials), with the Drive API enabled.";
+  }
+  initGis();
+};
+
+function initGis(){
+  if (!window.google || !google.accounts) { setTimeout(initGis, 300); return; }
+  tokenClient = google.accounts.oauth2.initTokenClient({
+    client_id: CLIENT_ID,
+    scope: SCOPES,
+    callback: (resp) => {
+      if (resp.error) { showBanner("bad","Sign-in failed: " + resp.error); return; }
+      accessToken = resp.access_token;
+      onSignedIn();
+    }
+  });
+  document.getElementById("signInBtn").onclick = () => tokenClient.requestAccessToken({prompt:"consent"});
+}
+
+async function onSignedIn(){
+  document.getElementById("gate").classList.add("hidden");
+  document.getElementById("app").classList.remove("hidden");
+  try{
+    const r = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
+      headers:{ Authorization: "Bearer " + accessToken }
+    });
+    currentUser = await r.json();
+    renderAuthArea();
+  }catch(e){ /* non-fatal */ }
+
+  refreshTopLevelCounts();
+}
+
+function renderAuthArea(){
+  const el = document.getElementById("authArea");
+  if (!currentUser) return;
+  el.innerHTML = `<div class="userchip">
+      <img src="${currentUser.picture||''}" onerror="this.style.display='none'">
+      <span>${currentUser.email||''}</span>
+    </div>`;
+}
+
+async function refreshTopLevelCounts(){
+  // Just a light dashboard touch — count School and Vendor category folders under root
+  try{
+    const rootChildren = await listChildFolders(ROOT_FOLDER_ID);
+    const schoolsFolder = rootChildren.find(f => /school/i.test(f.name));
+    const vendorsFolder = rootChildren.find(f => /vendor/i.test(f.name));
+    if (schoolsFolder){
+      const s = await listChildFolders(schoolsFolder.id);
+      document.getElementById("statSchools").textContent = s.length;
+    }
+    if (vendorsFolder){
+      const v = await listChildFolders(vendorsFolder.id);
+      document.getElementById("statVendors").textContent = v.length;
+    }
+  }catch(e){ /* silent — dashboard is non-critical */ }
+}
+
+/* =========================================================================
+   DRIVE API HELPERS
+   ========================================================================= */
+async function listChildFolders(parentId){
+  const q = encodeURIComponent(`'${parentId}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false`);
+  const url = `https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)&orderBy=name&pageSize=200`;
+  const res = await fetch(url, { headers:{ Authorization:"Bearer "+accessToken }});
+  if (!res.ok){
+    if (res.status === 401){ tokenClient.requestAccessToken({prompt:""}); }
+    throw new Error("Drive list failed: " + res.status);
+  }
+  const data = await res.json();
+  return data.files || [];
+}
+
+async function uploadFileToFolder(file, folderId, onProgress){
+  return new Promise((resolve, reject) => {
+    const metadata = { name: file.name, parents: [folderId] };
+    const boundary = "avr_boundary_" + Math.random().toString(36).slice(2);
+    const delimiter = "\r\n--" + boundary + "\r\n";
+    const closeDelim = "\r\n--" + boundary + "--";
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const base64Data = btoa(reader.result);
+      const body =
+        delimiter +
+        "Content-Type: application/json; charset=UTF-8\r\n\r\n" +
+        JSON.stringify(metadata) +
+        delimiter +
+        "Content-Type: " + (file.type || "application/octet-stream") + "\r\n" +
+        "Content-Transfer-Encoding: base64\r\n\r\n" +
+        base64Data +
+        closeDelim;
+
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,webViewLink");
+      xhr.setRequestHeader("Authorization", "Bearer " + accessToken);
+      xhr.setRequestHeader("Content-Type", "multipart/related; boundary=" + boundary);
+      xhr.upload.onprogress = (e) => {
+        if (e.lengthComputable && onProgress) onProgress(Math.round((e.loaded/e.total)*100));
+      };
+      xhr.onload = () => {
+        if (xhr.status >= 200 && xhr.status < 300){
+          resolve(JSON.parse(xhr.responseText));
+        } else {
+          reject(new Error("Upload failed: " + xhr.status + " " + xhr.responseText));
+        }
+      };
+      xhr.onerror = () => reject(new Error("Network error during upload"));
+      xhr.send(body);
+    };
+    reader.onerror = () => reject(new Error("Could not read file"));
+    reader.readAsBinaryString(file);
+  });
+}
+
+/* =========================================================================
+   MODAL / BROWSE FLOW
+   ========================================================================= */
+const overlay = document.getElementById("overlay");
+document.getElementById("openUploadBtn").onclick = () => openModal();
+document.getElementById("closeModal").onclick = closeModal;
+
+function openModal(){
+  pathStack = [{ id: ROOT_FOLDER_ID, name: ROOT_FOLDER_NAME }];
+  pendingFiles = [];
+  showStep("browseStep");
+  overlay.classList.add("open");
+  clearBanner();
+  loadCurrentLevel();
+}
+function closeModal(){ overlay.classList.remove("open"); }
+overlay.addEventListener("click", (e)=>{ if(e.target===overlay) closeModal(); });
+
+function showStep(id){
+  ["browseStep","fileStep","confirmStep","uploadStep"].forEach(s=>{
+    document.getElementById(s).classList.toggle("hidden", s!==id);
+  });
+}
+
+function showBanner(type,msg){
+  document.getElementById("banner").innerHTML = `<div class="banner ${type==='good'?'good':'bad'}">${msg}</div>`;
+}
+function clearBanner(){ document.getElementById("banner").innerHTML=""; }
+
+function renderTrail(targetElId){
+  const el = document.getElementById(targetElId);
+  el.innerHTML = pathStack.map((p,i)=>{
+    const isLast = i===pathStack.length-1;
+    return (i>0 ? `<span class="stitch">·-·</span>` : "") +
+      `<span class="trail-item ${isLast?'current':''}" data-idx="${i}">${escapeHtml(p.name)}</span>`;
+  }).join("");
+  el.querySelectorAll(".trail-item").forEach(node=>{
+    node.onclick = () => {
+      const idx = parseInt(node.dataset.idx,10);
+      if (idx === pathStack.length-1) return;
+      pathStack = pathStack.slice(0, idx+1);
+      loadCurrentLevel();
+    };
+  });
+}
+
+async function loadCurrentLevel(){
+  renderTrail("trail");
+  const listEl = document.getElementById("folderList");
+  listEl.innerHTML = `<div class="loading-msg">Loading folders…</div>`;
+  document.getElementById("leafActions").classList.add("hidden");
+  document.getElementById("folderSearch").value = "";
+
+  const here = pathStack[pathStack.length-1];
+  try{
+    currentChildren = await listChildFolders(here.id);
+  }catch(e){
+    listEl.innerHTML = `<div class="empty-msg">Could not load folders. ${escapeHtml(e.message)}</div>`;
+    return;
+  }
+  renderFolderList(currentChildren);
+
+  if (currentChildren.length === 0){
+    document.getElementById("leafActions").classList.remove("hidden");
+  } else {
+    // still allow uploading at an intermediate level, not only strict leaves
+    document.getElementById("leafActions").classList.remove("hidden");
+  }
+}
+
+function renderFolderList(items){
+  const listEl = document.getElementById("folderList");
+  if (items.length === 0){
+    listEl.innerHTML = `<div class="empty-msg">No sub-folders here. This is an existing final destination — you can upload directly into it below.</div>`;
+    return;
+  }
+  listEl.innerHTML = items.map(f => `
+    <div class="folder-row" data-id="${f.id}" data-name="${escapeHtml(f.name)}">
+      <svg class="folder-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/></svg>
+      <span>${escapeHtml(f.name)}</span>
+      <span class="chev">›</span>
+    </div>`).join("");
+  listEl.querySelectorAll(".folder-row").forEach(row=>{
+    row.onclick = () => {
+      pathStack.push({ id: row.dataset.id, name: row.dataset.name });
+      loadCurrentLevel();
+    };
+  });
+}
+
+document.getElementById("folderSearch").addEventListener("input",(e)=>{
+  const q = e.target.value.toLowerCase();
+  renderFolderList(currentChildren.filter(f=>f.name.toLowerCase().includes(q)));
+});
+
+document.getElementById("uploadHereBtn").onclick = () => {
+  showStep("fileStep");
+  renderTrail("trailConfirm");
+  pendingFiles = [];
+  renderFileList();
+};
+
+document.getElementById("backToBrowse").onclick = () => {
+  showStep("browseStep");
+};
+
+/* =========================================================================
+   FILE SELECT
+   ========================================================================= */
+const dropzone = document.getElementById("dropzone");
+const fileInput = document.getElementById("fileInput");
+dropzone.onclick = () => fileInput.click();
+dropzone.addEventListener("dragover",(e)=>{ e.preventDefault(); dropzone.classList.add("drag"); });
+dropzone.addEventListener("dragleave",()=> dropzone.classList.remove("drag"));
+dropzone.addEventListener("drop",(e)=>{
+  e.preventDefault(); dropzone.classList.remove("drag");
+  addFiles(e.dataTransfer.files);
+});
+fileInput.addEventListener("change",(e)=> addFiles(e.target.files));
+
+function addFiles(fileListObj){
+  Array.from(fileListObj).forEach(f => pendingFiles.push(f));
+  renderFileList();
+}
+function removeFile(idx){ pendingFiles.splice(idx,1); renderFileList(); }
+
+function renderFileList(){
+  const el = document.getElementById("fileList");
+  if (pendingFiles.length===0){ el.innerHTML=""; document.getElementById("reviewBtn").disabled = true; return; }
+  el.innerHTML = pendingFiles.map((f,i)=>`
+    <div class="fileitem">
+      <span class="fname">${escapeHtml(f.name)}</span>
+      <span class="fsize">${formatBytes(f.size)}</span>
+      <button class="frm" data-idx="${i}">&times;</button>
+    </div>`).join("");
+  el.querySelectorAll(".frm").forEach(btn=>{
+    btn.onclick = () => removeFile(parseInt(btn.dataset.idx,10));
+  });
+  document.getElementById("reviewBtn").disabled = false;
+}
+
+document.getElementById("reviewBtn").onclick = () => {
+  if (pendingFiles.length===0) return;
+  document.getElementById("confirmPath").innerHTML = pathStack.map(p=>`<b>${escapeHtml(p.name)}</b>`).join(" → ");
+  document.getElementById("confirmCount").textContent = pendingFiles.length;
+  document.getElementById("confirmFiles").innerHTML = pendingFiles.map(f=>escapeHtml(f.name)).join("<br>");
+  showStep("confirmStep");
+};
+document.getElementById("cancelConfirm").onclick = () => showStep("fileStep");
+
+/* =========================================================================
+   UPLOAD
+   ========================================================================= */
+document.getElementById("confirmUploadBtn").onclick = async () => {
+  showStep("uploadStep");
+  document.getElementById("doneBtn").classList.add("hidden");
+  const destFolder = pathStack[pathStack.length-1];
+  const listEl = document.getElementById("uploadProgressList");
+  listEl.innerHTML = pendingFiles.map((f,i)=>`
+    <div class="fileitem" id="upfile-${i}">
+      <span class="fname">${escapeHtml(f.name)}</span>
+      <div class="fprog"><i id="bar-${i}"></i></div>
+      <span class="fstatus" id="status-${i}">…</span>
+    </div>`).join("");
+
+  let anyError = false;
+  for (let i=0;i<pendingFiles.length;i++){
+    const f = pendingFiles[i];
+    try{
+      const result = await uploadFileToFolder(f, destFolder.id, (pct)=>{
+        document.getElementById(`bar-${i}`).style.width = pct + "%";
+      });
+      document.getElementById(`status-${i}`).textContent = "Done";
+      document.getElementById(`status-${i}`).classList.add("ok");
+      document.getElementById(`bar-${i}`).style.width = "100%";
+      logUpload(f.name, pathStack, result.webViewLink);
+    }catch(e){
+      anyError = true;
+      document.getElementById(`status-${i}`).textContent = "Failed";
+      document.getElementById(`status-${i}`).classList.add("err");
+    }
+  }
+  document.getElementById("doneBtn").classList.remove("hidden");
+  updateDashboard();
+  if (!anyError) showBanner("good","All files uploaded successfully.");
+  else showBanner("bad","Some files failed to upload. You can retry from Recent Uploads or re-open Upload Document.");
+};
+
+document.getElementById("doneBtn").onclick = closeModal;
+
+function logUpload(name, pathArr, link){
+  const pathStr = pathArr.map(p=>p.name).join(" / ");
+  const now = new Date();
+  sessionUploads.unshift({ name, path: pathStr, link, time: now });
+  statTotal++;
+  const today = new Date();
+  if (now.toDateString()===today.toDateString()) statToday++;
+  renderRecent();
+}
+
+function renderRecent(){
+  const el = document.getElementById("recentList");
+  if (sessionUploads.length===0){ el.innerHTML = `<div class="recent-empty">No uploads yet this session.</div>`; return; }
+  el.innerHTML = sessionUploads.slice(0,15).map(u=>`
+    <div class="recent-item">
+      <div>
+        <div class="rname">${escapeHtml(u.name)}</div>
+        <div class="rpath">${escapeHtml(u.path)}</div>
+      </div>
+      <a href="${u.link}" target="_blank" rel="noopener">Open in Drive ↗</a>
+    </div>`).join("");
+}
+
+function updateDashboard(){
+  document.getElementById("statTotal").textContent = statTotal;
+  document.getElementById("statToday").textContent = statToday;
+}
+
+/* =========================================================================
+   UTIL
+   ========================================================================= */
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+}
+function formatBytes(bytes){
+  if (bytes < 1024) return bytes + " B";
+  if (bytes < 1024*1024) return (bytes/1024).toFixed(1) + " KB";
+  return (bytes/1024/1024).toFixed(1) + " MB";
+}
+</script>
+</body>
+</html>
